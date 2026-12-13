@@ -1,0 +1,282 @@
+// 直接编译 v4.3.2-no-cards 插件中实际执行的状态、刷新、图鉴自动隐藏、双主角背包、悬停与读档代码。仅模拟外部接口。
+#define NOMINMAX
+#include <windows.h>
+#include <algorithm>
+#include <cassert>
+#include <chrono>
+#include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <mutex>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+namespace fs = std::filesystem;
+constexpr int KEROSENE_LOG_INFO = 1;
+constexpr int KEROSENE_STATE_CLEAN_MODE = 1;
+struct KeroEventV1 {};
+struct Vector3 { float x = 0, y = 0, z = 0, w = 0; };
+struct Ped { bool ok = true; bool valid() const { return ok; } };
+Ped actor;
+Vector3 position;
+bool fakeLoading = false, pending = false;
+
+struct FakeAPI {
+    void* context = nullptr;
+    int state = 0;
+    int get_state(void*) { return state; }
+} api;
+FakeAPI* g_api = &api;
+
+std::vector<std::string> logs;
+void logMsg(int, const char* fmt, ...) {
+    char b[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof(b), fmt, ap);
+    va_end(ap);
+    logs.emplace_back(b);
+}
+bool logged(const std::string& fragment) {
+    return std::any_of(logs.begin(), logs.end(), [&](const std::string& s) { return s.find(fragment) != std::string::npos; });
+}
+
+namespace PLAYER { Ped PLAYER_PED_ID() { return actor; } }
+namespace ENTITY {
+    bool DOES_ENTITY_EXIST(Ped a) { return a.ok; }
+    Vector3 GET_ENTITY_COORDS(Ped, BOOL) { return position; }
+}
+
+std::unordered_map<int, Vector3> fakeLive;
+int serial = 100, ceiling = 9999, refuseOnce = 0, duplicateOnce = 0;
+int created = 0, deleted = 0, fakeAttempts = 0, checks = 0, diskWrites = 0;
+namespace HUD { bool DOES_BLIP_EXIST(int b) { ++checks; return fakeLive.count(b) != 0; } }
+namespace DLC { BOOL GET_IS_LOADING_SCREEN_ACTIVE() { return fakeLoading; } }
+
+namespace vh {
+    std::unordered_set<uint32_t> discWeapons;
+    std::unordered_set<uint32_t> discVehicles;
+    int discCalls = 0;
+    template <class T> T invoke(uint64_t) { return static_cast<T>(pending); }
+    template <class T> T invoke(uint64_t, int, uint32_t) { assert(false); return T{}; }
+    template <class T> T invoke(uint64_t id, int playerIdx, int discType, uint32_t key) {
+        assert(id == 0x84F88E65F88D0782ull && playerIdx == 0 && key != 0);
+        ++discCalls;
+        if (discType == 5) return static_cast<T>(discWeapons.count(key) ? TRUE : FALSE);
+        if (discType == 3) return static_cast<T>(discVehicles.count(key) ? TRUE : FALSE);
+        assert(false);
+        return static_cast<T>(FALSE);
+    }
+}
+
+std::unordered_map<uint32_t, int> progress, calls;
+namespace COLLECTABLE {
+    int _COLLECTABLE_GET_NUM_FOUND(uint32_t id) {
+        assert(id);
+        ++calls[id];
+        return progress[id];
+    }
+}
+
+namespace INVENTORY {
+    int activeInv = static_cast<int>(0xC0000003u);
+    int reads = 0;
+    std::unordered_map<int, std::unordered_map<uint32_t, int>> bags;
+    int _INVENTORY_GET_INVENTORY_ID_FROM_PED(Ped p) { assert(p.valid()); return activeInv; }
+    int _INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID(int invId, uint32_t key, BOOL includeDisabled) {
+        assert(invId != 0 && invId != -1 && key != 0);
+        assert(includeDisabled == FALSE);  // 严禁传 TRUE（TRUE 仅查禁用条目）
+        ++reads;
+        auto it = bags.find(invId);
+        if (it == bags.end()) return 0;
+        auto jt = it->second.find(key);
+        return jt == it->second.end() ? 0 : jt->second;
+    }
+}
+
+void removeBlipHandle(int& h) { assert(fakeLive.erase(h) == 1); ++deleted; h = 0; }
+void saveActiveHandlesFile() { ++diskWrites; }
+
+// @extract constexpr int kCatCount || // Verified GTA
+// @extract constexpr uint64_t kBlipSetTextByHash || // Verified vanilla pure-map
+// @extract constexpr uint32_t kCleanBaseStyleHash || const KeroseneApiV1* g_api
+// @extract bool g_enabled = true; || // ---------------------------------------------------------------------------
+// @extract struct HoverCardSnap { || // Helpers
+// @extract uint32_t joaat( || std::wstring utf8ToWide(
+// @extract std::string fmtStr( || void logMsg(
+// @extract Vector3 mkVec( || // State & ownership
+// @extract PointState pointState( || // Blip lifecycle
+// @extract void clearAllBlips() || int createPoiBlip(
+
+std::unordered_map<int, std::vector<uint32_t>> mods;
+std::unordered_map<int, std::string> titles;
+bool failTint = false;
+namespace MAP {
+    int BLIP_ADD_FOR_COORDS(uint32_t style, Vector3 v) {
+        assert(style == kCleanBaseStyleHash);
+        ++fakeAttempts;
+        if (refuseOnce) { --refuseOnce; return 0; }
+        if (duplicateOnce) { int h = duplicateOnce; duplicateOnce = 0; return h; }
+        if (int(fakeLive.size()) >= ceiling) return 0;
+        ++created;
+        fakeLive[++serial] = v;
+        return serial;
+    }
+    BOOL BLIP_ADD_MODIFIER(int h, uint32_t mod) { mods[h].push_back(mod); return !failTint; }
+}
+constexpr uint32_t expectedSprites[] = {0xEF7FA428u, 0x5BDC4243u, 0x541FD688u, 0x541FD688u, 0xB1CF5B6Cu};
+static_assert(sizeof(expectedSprites) / sizeof(*expectedSprites) == kCatCount);
+std::unordered_map<int, uint32_t> assignedSprites;
+std::unordered_map<int, float> assignedScales;
+namespace HUD {
+    void SET_BLIP_SPRITE(int h, uint32_t sprite, BOOL b) {
+        assert(fakeLive.count(h) && sprite && sprite != 0xD98FBF3Cu && !b);
+        assignedSprites[h] = sprite;
+    }
+    void SET_BLIP_SCALE(int h, float f) {
+        assert(fakeLive.count(h) && f > 0.f && f <= 1.01f);
+        assignedScales[h] = f;
+    }
+}
+bool setBlipLiteralName1021(uintptr_t, int h, const char* s) { titles[h] = s; return true; }
+bool probeCBlip1021(uintptr_t, int, uint8_t*, uint32_t*, int32_t*) { return false; }
+
+// @extract int createPoiBlip( || // Built-in verified
+// @extract void populateGuideMeta( || // Sync blips
+// @extract void reportCoverage(const char* || // Hover condition
+// @extract struct CondLine { || // Pause-Map Pure Hover
+// @extract void appendHoverPoints(size_t begin) { || Gdiplus::Color gpColor
+// @extract bool snapShouldGrey( || HWND findGameWindow(
+
+void pump() {
+    syncBlips(position);
+    for (int i = 0; i < 3000 && !g_confirmed; ++i) {
+        const int old = fakeAttempts;
+        advanceBlips(position);
+        assert(fakeAttempts - old <= kCreatePerTick);
+        if (g_nextSync == 0.0) {
+            g_nextSync = g_now + kSyncEverySec;
+            syncBlips(position);
+        }
+    }
+    assert(g_confirmed || !g_enabled || (api.state & KEROSENE_STATE_CLEAN_MODE));
+}
+
+void assertAligned() {
+    assert(g_active.size() == g_pauseOverlay.visiblePois.size());
+    assert(g_handles.size() == g_active.size() && fakeLive.size() == g_active.size());
+    std::unordered_set<int> distinct;
+    for (const auto& b : g_active) {
+        assert(distinct.insert(b.poiIndex).second);
+        assert(g_handles.count(b.handle));
+        const auto& coord = fakeLive.at(b.handle);
+        const auto& p = g_pois[b.poiIndex];
+        assert(coord.x == p.x && coord.y == p.y && coord.z == p.z);
+    }
+    if (g_confirmed) {
+        for (const auto& p : g_pois) assert(shouldListPoi(p) == (distinct.count(p.id) > 0));
+    }
+    for (const auto& b : g_active) {
+        const Poi& p = g_pauseOverlay.visiblePois.at(b.handle);
+        assert(b.poiIndex == p.id && !p.isOwned() && shouldListPoi(p));
+        assert(b.state == pointState(p));
+        assert(p.cat >= 0 && p.cat < kCatCount && assignedSprites.at(b.handle) == expectedSprites[p.cat]);
+        const float expectedScale = kBlipScale * (shouldGreyPoi(p) ? 0.92f : 1.0f);
+        assert(std::abs(assignedScales.at(b.handle) - expectedScale) < 0.001f);
+        assert(shouldGreyPoi(p) == snapShouldGrey(p, g_pauseOverlay.snap));
+        assert(titles.at(b.handle) == "[" + std::string(poiStatus(p)) + "] " + p.zhName);
+        const auto& m = mods.at(b.handle);
+        assert(m.at(0) == kModNoMinimapEdgeHash);
+        assert(m.at(1) == kModWideZoomHash);
+        assert(m.at(2) == (b.state == PointState::Blocked ? kModGreyColorHash : kCats[p.cat].colorModHash));
+        assert(buildSnapCondLines(p, g_pauseOverlay.snap)[0].text == stateReason(p));
+    }
+}
+
+int main() {
+    std::cout.setf(std::ios::unitbuf);
+    _set_error_mode(_OUT_TO_STDERR);
+
+    g_blipsOk = g_saveLoadOk = g_loadingScreenOk = g_collectableOk = g_discoverOk = g_bagSupported = true;
+    g_mem1021Ok = true;
+    assert(loadPois());
+    assert(g_pois.size() == 358 && g_groups.size() == 50 && !g_progressReady);
+    assert(g_catCounts[0] == 45 && g_catCounts[1] == 214 && g_catCounts[2] == 5 &&
+           g_catCounts[3] == 49 && g_catCounts[4] == 45);
+
+
+    using namespace VehiclePolicy;
+    constexpr unsigned slots[] = {214, 177, 2, 0};
+    constexpr unsigned variants[] = {207,170,2,0};
+    const unsigned expected = slots[mode];
+    assert(countOf(Decision::Verified)==0);
+    assert(countOf(Decision::Conflict)==1 && countOf(Decision::Unknown)==174);
+    assert(countOf(Decision::Veto)==37 && countOf(Decision::Trial)==2);
+    for (const auto& site:data) {
+        unsigned count=0;
+        for (const auto& p:g_pois) if (p.guide==GuideKind::Slot && p.sourceKey==site.key && p.x==site.x && p.y==site.y && p.z==site.z) {
+            ++count; assert(find(p)==site.status);
+        }
+        assert(count==1);
+    }
+    position = {0.f,0.f,0.f};
+    onTick(nullptr,0.001); pump(); assertAligned();
+    assert(g_active.size()==140u+expected && g_requested==g_active.size() && g_pois.size()==358u);
+    std::unordered_set<uint32_t> shown;
+    unsigned shownN=0;
+    for (const auto& p:g_pois) {
+        if (p.guide!=GuideKind::Slot) {
+            const bool omitted = p.cat == 3 && (p.sourceKey == 0xFA4E6F8Eu || p.sourceKey == 0x124BDAA0u ||
+                p.sourceKey == 0xEFC160D4u || p.sourceKey == 0x0FC75381u);
+            assert(shouldListPoi(p) == !omitted);
+            if (omitted) assert(!p.isOwned());
+            continue;
+        }
+        const bool isCandidate=p.sourceKey==0x05695C09u || p.sourceKey==0xFABA755Bu;
+        if constexpr (mode==2) assert(shouldListPoi(p)==isCandidate);
+        if constexpr (mode==3) assert(!shouldListPoi(p));
+        if constexpr (mode!=0) { if (find(p)==Decision::Veto) assert(!shouldListPoi(p)); }
+        if (shouldListPoi(p)) { ++shownN;shown.insert(p.sourceKey); }
+        if (isCandidate) {
+            auto q=p;q.z+=0.25f;
+            assert(find(q)==Decision::Unknown);
+            if constexpr (mode>=2) assert(!allows(q));
+            q=p;q.sourceKey^=0xf0f0f0f0u;
+            assert(find(q)==Decision::Unknown);
+            if constexpr (mode>=2) assert(!allows(q));
+        }
+    }
+    assert(shownN==expected && shown.size()==variants[mode]);
+    std::cout<<"PASS: vehicle case "<<mode<<" -> "<<g_active.size()<<" active; "<<shownN<<" locations; "<<shown.size()<<" presets.\n";
+    for (const auto& g:g_groups) {
+        assert(g_pois[g.indices.front()].cat==2 || g_pois[g.indices.front()].cat==4);
+        progress[g.key]=1;
+    }
+    scanProgress({0.f,0.f,0.f},true);pump();assertAligned();
+    assert(g_active.size()==90u+expected && g_collectiblesFoundLocs==50);
+    pending=true;onTick(nullptr,.05);progress.clear();pending=false;onTick(nullptr,.05);pump();assertAligned();
+    assert(g_active.size()==140u+expected && g_collectiblesFoundLocs==0);
+    assert(logged("carDisc=0/"+std::to_string(variants[mode])+" carHidden=0/"+std::to_string(expected)));
+    vh::discVehicles.insert(0x05695C09u);
+    onTick(nullptr,.85);pump();assertAligned();
+    assert(g_active.size()==140+expected-(mode==3?0u:1u));
+    vh::discVehicles.insert(0x55D2367Eu);
+    onTick(nullptr,.85);pump();assertAligned();
+    assert(g_active.size()==140+expected-(mode>=2?(mode==2?1u:0u):3u));
+    pending=true;onTick(nullptr,.05);
+    assert(g_active.empty() && !g_progressReady && g_pauseOverlay.visiblePois.empty());
+    vh::discVehicles.clear();pending=false;onTick(nullptr,.05);pump();assertAligned();
+    assert(g_active.size()==140+expected);
+    for (const auto& p:g_pois) if (p.guide==GuideKind::Slot) vh::discVehicles.insert(p.sourceKey);
+    onTick(nullptr,.85);pump();assertAligned();assert(g_active.size()==140);
+    assert(diskWrites>0); // Synthetic handle journal stub; no real game files involved.
+    std::cout<<"PASS mode "<<mode<<" | "<<expected<<" slots / "<<shown.size()<<" presets | 140 non-vehicles preserved | full 214 XYZ+ID, discovery, multi-site, save switch, hover, fake handle journal"<<std::endl;
+    return 0;
+}

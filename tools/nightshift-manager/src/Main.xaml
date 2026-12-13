@@ -1,0 +1,198 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NightShift · GTA VI Mod Manager" Width="1100" Height="855" MinWidth="890" MinHeight="600"
+        WindowStartupLocation="CenterScreen" Background="#10161F" Foreground="#F2F6F7"
+        FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <SolidColorBrush x:Key="hint" Color="#ACBAC9"/>
+        <SolidColorBrush x:Key="mint" Color="#74E1D0"/>
+        <Style x:Key="scrollArea" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+              <Border Background="Transparent"/>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+          <Setter Property="Width" Value="13"/>
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent" Margin="2,5,3,5">
+             <Track x:Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True">
+               <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource scrollArea}"/></Track.DecreaseRepeatButton>
+               <Track.Thumb><Thumb>
+                <Thumb.Template><ControlTemplate TargetType="Thumb">
+                  <Border x:Name="rail" CornerRadius="4" Background="#516779"/>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="rail" Property="Background" Value="#8CCBC8"/></Trigger>
+                    <Trigger Property="IsDragging" Value="True"><Setter TargetName="rail" Property="Background" Value="#74E1D0"/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate></Thumb.Template>
+               </Thumb></Track.Thumb>
+               <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource scrollArea}"/></Track.IncreaseRepeatButton>
+             </Track>
+            </Grid>
+          </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#23303E"/>
+            <Setter Property="Foreground" Value="#E1EAF3"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Box" SnapsToDevicePixels="True" CornerRadius="8" Padding="{TemplateBinding Padding}"
+                    BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
+                    <Grid><ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/></Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#8BBDBA"/></Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="White"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value="0.78"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value="0.55"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="cta" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontWeight" Value="Bold"/><Setter Property="Foreground" Value="#092E2C"/>
+            <Setter Property="Background" Value="{StaticResource mint}"/>
+            <Setter Property="MinWidth" Value="108"/>
+        </Style>
+        <Style x:Key="entry" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="12,11"/><Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="sub" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource hint}"/><Setter Property="FontSize" Value="13"/>
+            <Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="22"/>
+        </Style>
+        <Style x:Key="thin" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Foreground" Value="{StaticResource hint}"/><Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style x:Key="line" TargetType="Border"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="#2A3643"/></Style>
+    </Window.Resources>
+    <Grid Background="#10161F">
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+       <Grid Margin="24,20,24,18" MaxWidth="1260" VerticalAlignment="Top">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid Margin="2,0,0,14">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Path Data="M0,21 L14,2 H22 L8,21 Z M13,21 L27,2 H32 L18,21 Z" Fill="#74E1D0" VerticalAlignment="Center"/>
+                <TextBlock Text="夜航" FontSize="18" FontWeight="Bold" Margin="12,0,14,0"/>
+                <TextBlock Text="N I G H T   S H I F T" Foreground="#A5B7C7" FontFamily="Segoe UI Semibold" FontSize="11" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse x:Name="Dot" Width="7" Height="7" Fill="{StaticResource mint}"/>
+                <TextBlock x:Name="Game" Text="检查中" VerticalAlignment="Center" Margin="9,0,14,0" FontSize="13"/>
+                <Button x:Name="BrowseDir" Content="选择目录" FontSize="13" Padding="13,7" Margin="0,0,8,0" ToolTip="切换 Vodka / Larp / Nerr / VIctory 游戏或 mods 目录"/>
+                <Button x:Name="Refresh" Content="重新检测" FontSize="13" Padding="13,7" ToolTip="F5  重新检测磁盘与运行状态"/>
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Background="#172331" CornerRadius="15" Height="138" ClipToBounds="True">
+            <Grid>
+             <Grid.OpacityMask><VisualBrush><VisualBrush.Visual><Border Background="White" Width="1000" Height="138" CornerRadius="15"/></VisualBrush.Visual></VisualBrush></Grid.OpacityMask>
+             <Viewbox Stretch="Fill" IsHitTestVisible="False">
+              <Canvas Width="1000" Height="138" ClipToBounds="True">
+                <Canvas.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0.76">
+                    <GradientStop Color="#112E38" Offset="0"/><GradientStop Color="#234959" Offset=".45"/>
+                    <GradientStop Color="#586089" Offset=".76"/><GradientStop Color="#CF7C89" Offset="1"/>
+                </LinearGradientBrush></Canvas.Background>
+                <Ellipse Width="130" Height="130" Canvas.Left="710" Canvas.Top="12">
+                  <Ellipse.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFE1A4" Offset="0"/><GradientStop Color="#F57D76" Offset=".78"/></LinearGradientBrush></Ellipse.Fill>
+                </Ellipse>
+                <Path Fill="#746081" Data="M708,52 H844 V54 H708Z M708,64 H844 V67 H708Z M708,75 H844 V79 H708Z M708,86 H844 V92 H708Z M708,98 H844 V106 H708Z"/>
+                <Path Fill="#203E53" Data="M265,112 V94 H417 V81 H455 V90 H472 V72 H490 V89 H500 V50 H527 V78 H534 V58 H547 V71 H559 V42 H584 V82 H606 V46 H631 V78 H639 V56 H646 V35 H666 V66 H681 V82 H700 V63 H714 V88 H725 V81 H735 V96 H754 V86 H767 V98 H801 V90 H826 V80 H839 V59 H856 V81 H880 V30 H914 V89 H935 V48 H961 V80 H990 V49 H1000 V126Z"/>
+                <Path Fill="#142537" Data="M258,99 H396 V89 H448 V96 H478 V78 H493 V89 H527 V79 H550 V94 H582 V84 H611 V95 H633 V76 H652 V90 H665 V71 H682 V85 H697 V99 H730 V95 H743 V102 H850 V84 H880 V76 H905 V89 H957 V68 H1000 V138 H258 Z"/>
+                <Path Fill="#276171" Data="M338,104 H1000 V138 H338Z"/>
+                <Path Fill="#0D222B" Data="M999,90 Q941,98 881,125 L765,138 H1000Z M935,118 Q948,48 904,11 L908,6 Q958,48 946,118Z M907,14 Q877,-4 849,26 L868,17 L864,28 L885,16 L881,22Z M907,13 Q881,7 875,59 L885,42 L882,54 L898,32 L898,41 Z M908,11 Q951,8 975,46 L953,31 L954,38 L931,20 L933,25Z"/>
+                <Rectangle Width="687" Height="138">
+                 <Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#15353E" Offset="0"/><GradientStop Color="#143541" Offset=".42"/><GradientStop Color="#00143541" Offset="1"/>
+                 </LinearGradientBrush></Rectangle.Fill>
+                </Rectangle>
+              </Canvas>
+             </Viewbox>
+             <StackPanel Margin="28,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                <TextBlock Text="GTA VI 1.0.2.1    /    Vodka · Larp · Nerr · VIctory" FontWeight="SemiBold" Foreground="#88DDCF" FontSize="13"/>
+                <TextBlock Text="自研模组管理" FontWeight="Bold" FontSize="30" Margin="-1,4,0,6"/>
+                <TextBlock Text="全启动器通用 · 一键预览、安装、停用与回退全部 5 款 Kerosene 扩展插件。" FontSize="13" Foreground="#D8E8E7"/>
+             </StackPanel>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="252"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+         <Border CornerRadius="13" Padding="13,16,13,14" Background="#18212D" BorderBrush="#293645" BorderThickness="1">
+           <DockPanel>
+             <StackPanel DockPanel.Dock="Top">
+              <TextBlock Text="模组列表（Ctrl + 1～5）" FontSize="12" Foreground="{StaticResource hint}" Margin="8,0,0,10" />
+              <StackPanel x:Name="ModuleList"/>
+             </StackPanel>
+             <StackPanel DockPanel.Dock="Bottom">
+               <Border Style="{StaticResource line}" Margin="6,14,6,12"/>
+               <StackPanel Margin="8,0,8,4">
+                <TextBlock Text="运行环境" FontSize="12" Foreground="{StaticResource hint}"/>
+                <TextBlock Margin="0,6,0,0" FontSize="14" FontWeight="SemiBold" x:Name="Host"/>
+                <TextBlock Margin="0,3,0,0" x:Name="Version" Style="{StaticResource sub}" FontSize="12"/>
+               </StackPanel>
+               <Button x:Name="ShowMods" Style="{StaticResource thin}" HorizontalContentAlignment="Left" Content="打开 mods 文件夹  ↗"/>
+             </StackPanel>
+             <Grid/>
+           </DockPanel>
+         </Border>
+         <Border Grid.Column="2" Background="#18212D" CornerRadius="13" Padding="24,20,24,18" BorderBrush="#293645" BorderThickness="1">
+          <StackPanel>
+            <Grid>
+             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock x:Name="ModuleName" FontSize="23" FontWeight="Bold" VerticalAlignment="Center" />
+              <Border CornerRadius="5" Background="#293748" Margin="11,0,0,0" Padding="8,4" VerticalAlignment="Center">
+               <TextBlock x:Name="ModuleVersion" Foreground="#C4D0DC" FontSize="12" FontFamily="Segoe UI Semibold"/>
+              </Border>
+             </StackPanel>
+             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+              <Button x:Name="Undo" Style="{StaticResource thin}" Content="撤销安装" Margin="0,0,6,0"/>
+              <Button x:Name="Preview" Style="{StaticResource cta}" Content="预览安装"/>
+             </StackPanel>
+            </Grid>
+            <TextBlock x:Name="Description" Style="{StaticResource sub}" Margin="0,9,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,15,0,11">
+             <Button x:Name="Guide" Style="{StaticResource thin}" Content="用法与设置"/>
+             <Button x:Name="Diagnosis" Style="{StaticResource thin}" Content="安装检查" Margin="5,0,0,0"/>
+             <Button x:Name="Files" Style="{StaticResource thin}" Content="文件与工具" Margin="5,0,0,0"/>
+            </StackPanel>
+            <Border Style="{StaticResource line}"/>
+            <StackPanel x:Name="ContentArea" MinHeight="220" Margin="0,9,0,9"/>
+            <Border x:Name="NoticeBar" CornerRadius="8" Padding="13,10" Background="#19353D">
+              <TextBlock x:Name="Notice" FontSize="13" Foreground="#B5E8E0" TextWrapping="Wrap" LineHeight="21"/>
+            </Border>
+          </StackPanel>
+         </Border>
+        </Grid>
+        <Grid Grid.Row="3" Margin="5,13,5,0">
+         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+         <TextBlock x:Name="Dir" FontSize="12" Foreground="#97ADBF" TextTrimming="CharacterEllipsis"/>
+         <TextBlock Grid.Column="1" Text="MIT Open Source  ·  github.com/wuruoye/GTA6-Mods" Foreground="#97ADBF" FontSize="12"/>
+        </Grid>
+       </Grid>
+      </ScrollViewer>
+      <Grid x:Name="Overlay" Visibility="Collapsed" KeyboardNavigation.ControlTabNavigation="Cycle" Background="#D4070F19" KeyboardNavigation.TabNavigation="Cycle">
+       <Border MaxWidth="545" Margin="16" CornerRadius="16" Background="#1C2735" VerticalAlignment="Center" Padding="28" BorderThickness="1" BorderBrush="#4C6172">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel>
+         <TextBlock x:Name="ConfirmTitle" FontSize="23" FontWeight="Bold"/>
+         <TextBlock x:Name="ConfirmSummary" TextWrapping="Wrap" FontSize="14" LineHeight="24" Foreground="#D5E1EA" Margin="0,12,0,18"/>
+         <Border CornerRadius="9" Background="#111A24" Padding="14,13"><StackPanel>
+          <TextBlock x:Name="PathLabel" Foreground="{StaticResource mint}" FontSize="13"/>
+          <TextBlock x:Name="PathValue" TextWrapping="Wrap" FontFamily="Consolas, Microsoft YaHei UI" FontSize="13" LineHeight="20" Margin="0,5,0,13"/>
+          <TextBlock Text="SHA-256" Foreground="{StaticResource mint}" FontSize="13"/>
+          <TextBlock x:Name="Digest" TextWrapping="Wrap" FontFamily="Consolas" FontSize="12" LineHeight="19" Margin="0,5,0,0"/>
+         </StackPanel></Border>
+         <TextBlock x:Name="ConfirmHint" Margin="0,14,0,16" Style="{StaticResource sub}"/>
+         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="Cancel" Content="取消" MinWidth="90" Margin="0,0,8,0"/>
+          <Button x:Name="Apply" Style="{StaticResource cta}"/>
+         </StackPanel>
+        </StackPanel></ScrollViewer>
+       </Border>
+      </Grid>
+    </Grid>
+</Window>

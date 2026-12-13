@@ -1,0 +1,30 @@
+# Build artifacts & caches
+build/
+dist/
+release/
+.work/
+.verify-*/
+*.obj
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.asi
+*.dll
+*.exe
+*.zip
+*.log
+nightshift.cfg
+
+# Third-party SDKs (never commit upstream SDKs or binaries)
+sdk/
+
+# Local release/submission staging
+mod-site-kit/
+
+# Python / OS / IDE
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vs/
